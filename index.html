@@ -1,0 +1,575 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<title>Painel de Produção</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="dados.js"></script>
+<link rel="stylesheet" href="estilo.css">
+<aside>
+  <div class="side-top">
+    <svg class="logo-mini" viewBox="0 0 100 100" role="img" aria-label="Fábrica Demo"><rect x="8" y="8" width="84" height="84" rx="14"/><path d="M26 72V40l16 10V40l16 10V28h16v44Z" fill="#fff"/></svg>
+    <div class="side-acts">
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="true" aria-label="Esconder menu" title="Esconder menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>
+        </svg>
+      </button>
+      <button class="menu-btn" id="atualizarBtn" type="button" aria-label="Atualizar dados" title="Atualizar dados">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/>
+        </svg>
+      </button>
+      <button class="menu-btn" id="pptBtn" type="button" aria-label="PPT Produção" title="PPT Produção · hora a hora">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
+      </button>
+      <!-- tema claro/escuro: no celular e tablet o rodapé do menu (com "Alternar tema") fica escondido, então o botão fica aqui -->
+      <button class="menu-btn" id="temaBtn" type="button" aria-label="Alternar tema claro e escuro" title="Alternar tema">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor"/></svg>
+      </button>
+    </div>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 460 110" fill="currentColor" role="img" aria-label="Fábrica Demo, dados fictícios"><rect class="vermelho" x="4" y="10" width="78" height="78" rx="13"/><path d="M20 74V44l15 9v-9l15 9V30h15v44Z" fill="#fff"/><text x="100" y="62" font-family="Barlow Semi Condensed, Barlow, system-ui, sans-serif" font-size="50" font-weight="700" letter-spacing="2">FÁBRICA DEMO</text><text x="102" y="94" font-family="Barlow, system-ui, sans-serif" font-size="22" font-weight="500" letter-spacing="5">– dados fictícios –</text></svg>
+      <h1>Painel de Produção</h1>
+      <p>OEE · Performance · Paradas</p>
+    </div>
+  </div>
+  <div class="side-label">Análises</div>
+  <nav id="analises"></nav>
+  <div class="side-label">Áreas</div>
+  <nav id="areas"></nav>
+  <div class="side-foot">
+    <div id="gerado"></div>
+    <div>O valor ao lado de cada área é o OEE do período.</div>
+    <div>Para ver vários setores juntos, segure o setor e arraste para a direita; arraste de novo para destravar.</div>
+    <button class="theme-btn" id="themeBtn">Alternar tema</button>
+  </div>
+</aside>
+
+<main>
+  <div class="top">
+    <div>
+      <h2 id="titulo">—</h2>
+      <div class="sub" id="subtitulo"></div>
+      <div class="grupo-dica hidden" id="grupoDica" aria-live="polite"></div>
+    </div>
+    <div class="period" id="periodoBar">
+      <div class="seg" id="modos">
+        <button data-m="dia">Dia</button>
+        <button data-m="semana">Semana</button>
+        <button data-m="mes">Mês</button>
+        <button data-m="ano">Ano</button>
+        <button data-m="periodo">Período</button>
+      </div>
+      <div class="date-group">
+        <button class="nav-btn" id="prev" title="Anterior">‹</button>
+        <label class="date-field"><span>De</span><input type="date" id="dIni"></label>
+        <label class="date-field"><span>Até</span><input type="date" id="dFim"></label>
+        <button class="nav-btn" id="next" title="Próximo">›</button>
+      </div>
+      <span class="range-label" id="rangeLabel"></span>
+      <div class="op-filter" id="opFilter">
+        <button class="op-btn" id="opBtn" type="button"><span id="opBtnTxt">Todos os operadores</span> <span class="caret">▾</span></button>
+        <div class="op-panel hidden" id="opPanel">
+          <input type="search" id="opBusca" placeholder="Buscar operador…">
+          <div class="op-acoes">
+            <button type="button" id="opTodos">Marcar todos</button>
+            <button type="button" id="opLimpar">Limpar seleção</button>
+          </div>
+          <div class="op-lista" id="opLista"></div>
+          <div class="op-dica">Todos vêm marcados; desmarque os que não quiser ver.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-t="ind">Indicadores</button>
+    <button data-t="par">Paradas</button>
+    <button data-t="ret">Retrabalho e Sem processo</button>
+    <button data-t="rank">Ranking de operadores</button>
+    <button data-t="rel">Relatório para impressão</button>
+  </div>
+
+  <!-- ================= INDICADORES ================= -->
+  <section id="tab-ind">
+    <div class="cards" id="cardsInd"></div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>OEE</h3>
+          <div class="seg" data-chartby>
+            <button data-b="tempo">Por período</button>
+            <button data-b="maq">Por máquina</button>
+            <button data-b="op">Por operador</button>
+          </div>
+        </div>
+        <div class="legend lg-status" id="lgOee"></div>
+        <div class="chart-box"><canvas id="chOee"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Performance</h3>
+          <div class="seg" data-chartby>
+            <button data-b="tempo">Por período</button>
+            <button data-b="maq">Por máquina</button>
+            <button data-b="op">Por operador</button>
+          </div>
+        </div>
+        <div class="legend lg-status" id="lgPerf"></div>
+        <div class="chart-box"><canvas id="chPerf"></canvas></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>OEE por operador × máquina</h3>
+        <span class="hint">Passe o mouse numa célula para ver horas e peças</span>
+      </div>
+      <div class="matrix-legend" id="lgMatriz"></div>
+      <div class="table-wrap" id="matOee"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Performance por operador</h3>
+        <span class="hint">Meta de performance: 100% · clique no cabeçalho para ordenar</span>
+      </div>
+      <div class="matrix-legend" id="lgStatus"></div>
+      <div class="table-wrap" id="matPerf"></div>
+    </div>
+    <p class="note">Linhas de RETRABALHO e SEM PROCESSO não entram no OEE, na performance nem na contagem de peças (ficam na aba própria).
+      Linhas em branco (sem produto e sem peças, ex.: dias inteiros de FALTA DE OPERADOR ou FALTA DE OP) também ficam fora do OEE, como no Power BI.
+      Linha com produto ou descrição preenchida e nenhuma peça (ex.: ARRUMANDO ESTOQUE, TRYOUT) continua no OEE como máquina parada.</p>
+  </section>
+
+  <!-- ================= PARADAS ================= -->
+  <section id="tab-par" class="hidden">
+    <div class="cards" id="cardsPar"></div>
+    <div class="panel-head" style="margin-bottom:12px">
+      <span class="hint">Em destaque: Setup, Amostra, Atividade improdutiva, Preparação de matéria-prima e Falta de OP. O motivo 19 (banheiro) fica de fora.</span>
+      <label class="toggle"><input type="checkbox" id="chkAlmoco"> Incluir almoço</label>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Horas por motivo de parada</h3></div>
+        <div class="legend"><span><i class="sw" style="background:var(--s2)"></i>Motivos em destaque</span><span><i class="sw" style="background:var(--s-dim)"></i>Demais motivos</span></div>
+        <div class="chart-box tall"><canvas id="chParBar"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Participação de cada motivo (%)</h3></div>
+        <div class="donut-wrap">
+          <div class="chart-box"><canvas id="chParDonut"></canvas></div>
+          <ul class="donut-legend" id="lgDonut"></ul>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h3 id="tParTab">Tempo nas paradas em destaque por máquina</h3>
+        <span class="hint">Horas no período · ocorrências entre parênteses</span>
+      </div>
+      <div class="table-wrap" id="tabPar"></div>
+    </div>
+  </section>
+
+  <!-- ================= RETRABALHO ================= -->
+  <section id="tab-ret" class="hidden">
+    <div class="cards" id="cardsRet"></div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Horas por operador</h3></div>
+        <div class="legend"><span><i class="sw" style="background:var(--s2)"></i>Retrabalho</span><span><i class="sw" style="background:var(--s1)"></i>Sem processo</span></div>
+        <div class="chart-box tall"><canvas id="chRetOp"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Evolução no período</h3></div>
+        <div class="legend"><span><i class="sw" style="background:var(--s2)"></i>Retrabalho</span><span><i class="sw" style="background:var(--s1)"></i>Sem processo</span></div>
+        <div class="chart-box tall"><canvas id="chRetTempo"></canvas></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Detalhe por operador</h3>
+        <span class="hint">% = parte das horas do operador gastas em retrabalho ou sem processo</span>
+      </div>
+      <div class="table-wrap" id="tabRet"></div>
+    </div>
+  </section>
+
+  <!-- ================= RANKING DE OPERADORES ================= -->
+  <section id="tab-rank" class="hidden">
+    <div class="podio" id="rankPodio"></div>
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Classificação completa</h3>
+        <span class="hint" id="rankHint"></span>
+      </div>
+      <div class="table-wrap" id="tabRank"></div>
+      <div class="rank-nota">
+        <p><b>Como funciona a nota (0 a 100):</b> conta só o que depende do operador. Cada parte vale pontos e tem um peso:</p>
+        <ul>
+          <li><b>Performance, 45%:</b> 120% ou mais vale 100 pontos; 60% vale 50 pontos. Já é justo entre peças diferentes, porque usa o tempo orçado de cada peça.</li>
+          <li><b>Refugo, 25%:</b> sem refugo vale 100 pontos; cada 1% de refugo tira 5 pontos.</li>
+          <li><b>Paradas dele, 20%:</b> sem paradas vale 100 pontos; cada 1% do tempo parado tira 5 pontos. Contam só: <span id="rankMotivos"></span>.
+            Quebra, manutenção, falta de OP, material, energia, água ou ar, almoço, amostra e reunião <b>não</b> contam contra o operador.</li>
+          <li><b>Horas, 10%:</b> quem mais trabalhou na área no período vale 100 pontos; quem trabalhou metade vale 50.</li>
+        </ul>
+        <p>Só entra no ranking quem trabalhou pelo menos um quarto das horas de quem mais trabalhou.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RELATÓRIO PARA IMPRESSÃO ================= -->
+  <section id="tab-rel" class="hidden">
+    <div class="rel-barra">
+      <div class="date-group">
+        <button class="nav-btn" id="relAnt" type="button" title="Dia anterior com apontamento">‹</button>
+        <label class="date-field"><span>Dia do relatório</span><input type="date" id="relDia"></label>
+        <button class="nav-btn" id="relProx" type="button" title="Próximo dia com apontamento">›</button>
+      </div>
+      <span class="hint" id="relInfo"></span>
+      <button class="rel-imprimir" id="relImprimir" type="button">Imprimir ou salvar PDF</button>
+    </div>
+    <div class="rel-folha" id="relFolha"></div>
+  </section>
+
+  <!-- ================= MANUTENÇÃO (paradas por máquina, Fundição 2025 e 2026) ================= -->
+  <section id="tab-disp" class="hidden">
+    <div class="disp-ctrl">
+      <div class="chip-row">
+        <span class="chip-lbl">Período</span>
+        <label class="date-field disp-periodo"><span>De</span><input type="month" id="dispDe"></label>
+        <label class="date-field disp-periodo"><span>Até</span><input type="month" id="dispAte"></label>
+        <span class="chip-lbl disp-periodo">Ano</span><div class="chips disp-periodo" id="dispAnos"></div>
+        <div class="disp-mes hidden">
+          <div class="seg" id="dispEscala">
+            <button data-e="dia" type="button">Dia</button>
+            <button data-e="mes" type="button">Mês</button>
+          </div>
+          <button class="nav-btn" id="dispMesAnt" type="button" aria-label="Anterior">‹</button>
+          <label class="date-field" id="dispDiaBox"><span>Dia</span><input type="date" id="dispDia"></label>
+          <label class="date-field" id="dispMesBox"><span>Mês</span><input type="month" id="dispMes"></label>
+          <button class="nav-btn" id="dispMesProx" type="button" aria-label="Próximo">›</button>
+        </div>
+      </div>
+      <div class="chip-row">
+        <span class="chip-lbl">Visão</span>
+        <div class="chips" id="dispModos">
+          <button class="chip-btn" data-v="maq" type="button">Máquina</button>
+          <button class="chip-btn" data-v="dia" type="button">Por dia</button>
+          <button class="chip-btn" data-v="ano" type="button">Comparação - Ano a Ano</button>
+          <button class="chip-btn" data-v="cmp" type="button">Comparação - Máq a Máq</button>
+          <button class="chip-btn" data-v="geral" type="button">Comparação geral</button>
+        </div>
+        <label class="date-field"><span>Parada</span><select id="dispMotivo"></select></label>
+      </div>
+      <div class="chip-row" id="dispMaqRow">
+        <span class="chip-lbl">Máquina</span><div class="chips" id="dispMaqs"></div>
+      </div>
+    </div>
+    <div class="cards" id="cardsDisp"></div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3 id="dispTit"></h3><div class="hint" id="dispSub"></div></div>
+        <div class="legend" id="dispLeg"></div>
+      </div>
+      <div class="chart-box tall"><canvas id="chDisp"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3 id="dispTabTit">Detalhamento mensal</h3><span class="hint" id="dispTabSub"></span></div>
+      <div class="table-wrap" id="tabDisp"></div>
+    </div>
+    <p class="note">Por enquanto só a Fundição, com as planilhas de 2025 e 2026.
+      Horas paradas = horas apontadas no motivo de parada escolhido (padrão: 05 · Manutenção de máquina); em "Todas as paradas" entram todos os motivos, menos o almoço.
+      % de parada = horas paradas ÷ horas apontadas na máquina no mês (todas as linhas da máquina, inclusive retrabalho e linhas em branco).
+      "Média de parada" é a média dos percentuais mensais.</p>
+  </section>
+
+  <!-- ================= PARADAS AO VIVO (acompanhamento do dia para a manutenção) ================= -->
+  <section id="tab-vivo" class="hidden">
+    <div class="vivo-barra">
+      <div class="seg" id="vivoTipo">
+        <button data-t="manut" type="button" title="Manutenção de máquina, ferramenta, forno, robô, pistão, regulagem e falta de água, ar ou energia">Paradas de manutenção</button>
+        <button data-t="todas" type="button" title="Todos os motivos, menos o almoço">Todas as paradas</button>
+      </div>
+      <div class="date-group">
+        <button class="nav-btn" id="vivoAnt" type="button" title="Dia anterior com apontamento">‹</button>
+        <label class="date-field"><span>Dia</span><input type="date" id="vivoDia"></label>
+        <button class="nav-btn" id="vivoProx" type="button" title="Próximo dia com apontamento">›</button>
+        <button class="chip-btn" id="vivoHoje" type="button">Último dia</button>
+      </div>
+      <div class="vivo-status" id="vivoStatus" role="button" tabindex="0" title="Como funciona a atualização">
+        <i class="pulso" aria-hidden="true"></i>
+        <span id="vivoAtual"></span>
+        <b class="vivo-relogio" id="vivoRelogio"></b>
+      </div>
+    </div>
+    <div class="chip-row vivo-areas"><span class="chip-lbl">Área</span><div class="chips" id="vivoAreas"></div></div>
+    <div class="cards" id="cardsVivo"></div>
+    <div class="vivo-cols">
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3>Situação das máquinas</h3><div class="hint">Clique numa máquina para ver o dia dela</div></div>
+          <div class="legend">
+            <span><i class="sw" style="background:var(--critical)"></i>Parou no último apontamento</span>
+            <span><i class="sw" style="background:var(--warning)"></i>Teve parada hoje</span>
+            <span><i class="sw" style="background:var(--good)"></i>Sem parada</span>
+          </div>
+        </div>
+        <div class="maq-grid" id="vivoMaqs"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>Últimas paradas</h3><div class="hint">Da mais recente para a mais antiga</div></div></div>
+        <ul class="feed" id="vivoFeed"></ul>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <div><h3>Linha do tempo do dia</h3><div class="hint">Cada bloco é um apontamento. Clique num bloco para ver o que aconteceu.</div></div>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--critical)"></i>Parada em metade ou mais do tempo</span>
+          <span><i class="sw" style="background:var(--warning)"></i>Teve parada</span>
+          <span><i class="sw" style="background:var(--good)"></i>Produzindo</span>
+        </div>
+      </div>
+      <div class="tl-wrap" id="vivoTL"></div>
+    </div>
+    <p class="note">Os apontamentos aparecem quando são lançados nas planilhas. A página relê os dados sozinha a cada 2 minutos; as planilhas são lidas a cada 10 minutos.
+      O horário de cada bloco vem da coluna HRS/FIM menos as horas disponíveis do apontamento. Apontamentos sem HRS/FIM ficam fora da linha do tempo.</p>
+  </section>
+
+  <!-- ================= QUALIDADE ================= -->
+  <section id="tab-qual" class="hidden">
+    <div class="panel hidden" id="qualAviso">
+      <div class="empty" style="padding:18px 10px"><span id="qualAvisoTxt"></span><br>
+        <button class="theme-btn" id="qualIrUltimo" style="background:var(--accent-bg);color:var(--accent-ink);font-weight:600;margin-top:10px"></button></div>
+    </div>
+    <div class="cards" id="cardsQual"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Análise do período</h3>
+        <span class="hint">Meta: até 3% de refugo · acima de 3% é crítico</span>
+      </div>
+      <ul class="insights" id="qualInsights"></ul>
+    </div>
+
+    <div class="sec-head">
+      <h3>Refugo por setor</h3>
+      <span class="hint">Clique em um card para filtrar o painel</span>
+    </div>
+    <div class="setores" id="setoresQual"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3 id="qualEvoTitulo">Evolução do % de refugo</h3>
+        <div class="q-legend"><span><i class="dot" style="background:var(--critical)"></i>Crítico (&gt; 3%)</span><span><i class="dot" style="background:var(--good)"></i>Na meta (≤ 3%)</span><span><i class="ln" style="display:inline-block;width:18px;border-top:2px dashed var(--meta)"></i>Meta 3%</span></div>
+      </div>
+      <div class="chart-box"><canvas id="chQualTempo"></canvas></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Percentual de refugo por setor</h3>
+          <div class="q-legend"><span><i class="dot" style="background:var(--critical)"></i>Crítico</span><span><i class="dot" style="background:var(--good)"></i>Na meta</span></div>
+        </div>
+        <div class="chart-box tall"><canvas id="chQualSetorPct"></canvas></div>
+        <p class="note">Percentual = peças perdidas ÷ quantidade das OSE do setor no período.</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Peças perdidas por setor</h3>
+          <span class="hint">ordenado por peças perdidas</span>
+        </div>
+        <div class="chart-box tall"><canvas id="chQualSetorQtd"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Códigos de peça com maior % de refugo</h3>
+          <div class="q-legend"><span><i class="dot" style="background:var(--critical)"></i>Crítico</span><span><i class="dot" style="background:var(--good)"></i>Na meta</span></div>
+        </div>
+        <div class="chart-box tall"><canvas id="chQualCod"></canvas></div>
+        <p class="note" id="qualCodNota"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Pareto dos códigos de defeito</h3>
+          <div class="q-legend"><span><i class="dot" style="background:var(--ink-2)"></i>Peças perdidas</span><span><i class="dot" style="background:var(--s2)"></i>% acumulado</span></div>
+        </div>
+        <div class="chart-box tall"><canvas id="chQualDef"></canvas></div>
+        <p class="note">Colunas CÓDIGO DO DEFEITO e TIPO DO DEFEITO do controle de refugo. Os primeiros defeitos da curva são onde a ação rende mais.</p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Diagnóstico por setor</h3>
+        <span class="hint">Clique numa linha para filtrar pelo setor</span>
+      </div>
+      <div class="table-wrap" id="tabDiag"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Detalhamento para a reunião</h3>
+        <span class="hint" id="qualTabInfo"></span>
+      </div>
+      <div class="table-wrap" id="tabQual"></div>
+      <p class="note"><b>Como usar na reunião:</b> comece pela análise do período, clique no setor crítico e use o Pareto e a tabela para chegar ao código de peça e ao defeito concretos.<br>
+        <b>Fonte:</b> aba REFUGO da planilha <span id="qualFonte">Controle Geral dos refugos</span>, uma linha por ocorrência (data, quantidade perdida, código, defeito, setor, OP e quantidade da OSE).
+        Percentual = quantidade perdida ÷ quantidade da OSE. Ocorrências sem quantidade da OSE contam nas peças perdidas, mas não no percentual.
+        Setores como "FUNDIÇÃO/MONTAGEM" são peças com origem no primeiro setor encontradas na montagem.
+        Na análise, setores com menos de 1.000 peças de OSE no período aparecem à parte, porque um lote pequeno distorce o percentual.</p>
+    </div>
+  </section>
+
+  <!-- ================= MELHORIAS E PROCESSOS (planilha "Registro de melhoria e processos"; não entra no OEE) ================= -->
+  <section id="tab-melh" class="hidden">
+    <div class="chip-row melh-setores"><span class="chip-lbl">Setor</span><div class="chips" id="melhSetores"></div></div>
+    <div class="panel melh-avisos hidden" id="melhAvisos"></div>
+    <div class="tabs" id="melhTabs">
+      <button data-mt="geral" type="button">Visão geral</button>
+      <button data-mt="consulta" type="button">Consulta de pedidos</button>
+      <button data-mt="mensal" type="button">Comparativo mensal</button>
+      <button data-mt="setor" type="button">Por setor</button>
+    </div>
+
+    <div id="melh-geral">
+      <div class="cards" id="cardsMelh"></div>
+      <div class="cards" id="cardsMelh2"></div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>% de concluídos por mês</h3><div class="hint">Dos pedidos abertos em cada mês, quantos já estão concluídos</div></div></div>
+        <div class="melh-meses" id="melhMesesPct"></div>
+      </div>
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-head"><h3>Status</h3><span class="hint">Pedidos abertos no período</span></div>
+          <div class="donut-wrap"><div class="chart-box" style="height:230px"><canvas id="chMelhStatus"></canvas></div><ul class="donut-legend" id="legMelhStatus"></ul></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Melhorias × Processos</h3><span class="hint">Tipo do pedido</span></div>
+          <div class="donut-wrap"><div class="chart-box" style="height:230px"><canvas id="chMelhTipo"></canvas></div><ul class="donut-legend" id="legMelhTipo"></ul></div>
+        </div>
+      </div>
+      <div class="melh-setor-grid">
+        <div class="panel">
+          <div class="panel-head"><h3>Solicitações por setor</h3><span class="hint">Total de pedidos</span></div>
+          <div class="chart-box tall"><canvas id="chMelhSetorTot"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>Pedidos por setor</h3><span class="hint">Clique num setor para filtrar a aba</span></div>
+          <div class="table-wrap" id="tabMelhSetorGeral"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>Concluídos por mês: melhorias × processos</h3><div class="hint">Pedidos abertos em cada mês que já estão concluídos, por tipo; a linha é o total de concluídos</div></div>
+          <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Melhoria</span><span><i class="sw" style="background:var(--s3)"></i>Processo</span><span><i class="sw" style="background:var(--s4)"></i>Qtd. de concluídos</span></div></div>
+        <div class="chart-box"><canvas id="chMelhTipoMes"></canvas></div>
+      </div>
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-head"><div><h3>Pedidos em aberto por tempo</h3><div class="hint">Em andamento e pendentes, pela idade desde a abertura</div></div></div>
+          <div class="chart-box"><canvas id="chMelhIdade"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Mais antigos em aberto</h3><div class="hint">Clique num pedido para ver a descrição completa</div></div></div>
+          <div class="table-wrap melh-tab" id="tabMelhAntigos"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="melh-consulta" class="hidden">
+      <div class="melh-filtros">
+        <input type="search" id="melhBusca" placeholder="Buscar por nº, solicitante, responsável ou palavra da descrição" aria-label="Buscar pedidos">
+        <label class="date-field"><span>Status</span><select id="melhFStatus"></select></label>
+        <label class="date-field"><span>Tipo</span><select id="melhFTipo"></select></label>
+        <label class="date-field"><span>Mês de abertura</span><select id="melhFMes"></select></label>
+        <label class="date-field"><span>Prioridade</span><select id="melhFPrio"></select></label>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div><h3>Pedidos</h3><div class="hint" id="melhConsInfo"></div></div>
+          <div class="legend"><span><i class="sw" style="background:var(--critical)"></i>Em aberto há mais de 60 dias</span><span><i class="sw" style="background:var(--warning)"></i>De 31 a 60 dias</span></div>
+        </div>
+        <div class="table-wrap melh-tab" id="tabMelh"></div>
+      </div>
+    </div>
+
+    <div id="melh-mensal" class="hidden">
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-head"><div><h3>Pedidos por mês de abertura</h3><div class="hint">Status de hoje de cada pedido, separado pelo mês em que foi aberto</div></div><div class="legend" id="melhLegStatus"></div></div>
+          <div class="chart-box"><canvas id="chMelhMes"></canvas></div>
+          <p class="note">A planilha guarda só o status atual, sem histórico: este gráfico é a foto de hoje, não o status que cada pedido tinha no fim daquele mês.</p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Abertos × concluídos por mês</h3><div class="hint">Concluídos contados pelo mês da data de conclusão</div></div>
+            <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>Abertos</span><span><i class="sw" style="background:var(--good)"></i>Concluídos</span><span><i class="sw" style="background:var(--ink-2)"></i>Backlog no fim do mês</span></div></div>
+          <div class="chart-box"><canvas id="chMelhLinhas"></canvas></div>
+          <p class="note" id="melhNotaConc"></p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>Mês a mês</h3><div class="hint" id="melhMesInfo"></div></div></div>
+        <div class="table-wrap" id="tabMelhMes"></div>
+      </div>
+    </div>
+
+    <div id="melh-setor" class="hidden">
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-head"><div><h3>Pedidos em aberto por setor</h3><div class="hint">Do maior para o menor</div></div><div class="legend"><span><i class="sw" style="background:var(--warning)"></i>Pendente</span><span><i class="sw" style="background:var(--s1)"></i>Em andamento</span></div></div>
+          <div class="chart-box tall"><canvas id="chMelhSetorAb"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>Taxa de conclusão por setor</h3><div class="hint">Concluídos ÷ pedidos abertos no período</div></div></div>
+          <div class="chart-box tall"><canvas id="chMelhSetorTx"></canvas></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><div><h3>Ranking dos setores</h3><div class="hint">Ordenado por pedidos em aberto</div></div></div>
+        <div class="table-wrap" id="tabMelhSetor"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>Leitura para a reunião</h3><span class="hint" id="melhLeituraInfo"></span></div>
+      <ul class="insights" id="melhLeitura"></ul>
+    </div>
+    <p class="note" id="melhFonte"></p>
+  </section>
+
+  <!-- ================= PPT PRODUÇÃO ================= -->
+  <section id="tab-ppt" class="hidden">
+    <div class="ppt-bar">
+      <div class="date-group">
+        <button class="nav-btn" id="pptPrev" title="Dia anterior com apontamento">‹</button>
+        <label class="date-field"><span>Dia</span><input type="date" id="pptDia"></label>
+        <button class="nav-btn" id="pptNext" title="Próximo dia com apontamento">›</button>
+      </div>
+      <label class="date-field"><span>Apontamentos até</span><select id="pptHora"></select></label>
+      <span class="range-label" id="pptInfo"></span>
+      <button class="ppt-btn" id="pptApresentar" type="button">▶ Apresentar</button>
+    </div>
+    <div class="ppt-slides" id="pptSlides"></div>
+    <div class="ppt-contador" id="pptContador"></div>
+    <p class="note">Como a tabela dinâmica "OEE e PERF - MÁQUINA" das planilhas: média simples da coluna EFIC. OEE por máquina e da coluna PERF por produto + processo,
+      com os apontamentos do dia que terminaram (HRS/FIM) até a hora escolhida. Retrabalho, sem processo e linhas em branco ficam de fora; linhas com 0% contam na média.
+      "Média" no rodapé de cada slide é a média das barras, como no slide de apresentação. Nesta aba a página se recarrega a cada 5 minutos para pegar os dados novos
+      depois que o <b>atualizar_dados.bat</b> roda.</p>
+  </section>
+</main>
+
+<script src="app.js"></script>
+
+</body></html>
